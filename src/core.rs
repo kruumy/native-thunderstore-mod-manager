@@ -455,7 +455,9 @@ pub fn remove(cx: &Ctx, st: &mut State, key: &str) -> Res<()> {
     delete_files(cx.game, key)?;
     st.mods.remove(key);
     st.save(cx.game)?;
-    prune(cx, st)
+    prune(cx, st)?;
+    (cx.log)(format!("removed {key}"));
+    Ok(())
 }
 
 /// Fetches latest versions for every installed mod, 4 requests at a time.

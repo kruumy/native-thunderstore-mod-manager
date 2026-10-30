@@ -290,10 +290,7 @@ impl App {
             let run = AssertUnwindSafe(move || {
                 let log = |s: String| tx.send(Msg::Log(s));
                 let cx = core::Ctx { game: &game, log: &log, touched: Default::default() };
-                match job(&cx, &mut st, &mut latest) {
-                    Ok(()) => log("done".into()),
-                    Err(e) => log(format!("error: {e}")),
-                }
+                let result = job(&cx, &mut st, &mut latest);
                 // re-verify whatever the job wrote or deleted so the list always reflects what's on disk
                 let touched = cx.touched.take();
                 let report = core::verify(&game, &st, Some(&touched), &prev);
@@ -307,6 +304,9 @@ impl App {
                 }
                 if !report.untracked.is_empty() && report.untracked != prev.untracked {
                     log(format!("not managed by this app: {}", report.untracked.join(", ")));
+                }
+                if let Err(e) = result {
+                    log(format!("error: {e}"));
                 }
                 (st, latest, report)
             });
