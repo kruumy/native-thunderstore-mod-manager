@@ -91,7 +91,7 @@ pub fn parse_dep(s: &str) -> Option<(String, String)> {
     Some((format!("{ns}-{name}"), ver.to_string()))
 }
 
-/// BepInEx itself is the user's responsibility, so its packs are never installed.
+/// BepInEx itself is the user's responsibility, so its packs are never downloaded; only their dependencies are.
 pub fn is_bepinex_pack(key: &str) -> bool {
     key.rsplit('-').next().is_some_and(|n| n.starts_with("BepInExPack"))
 }
@@ -199,6 +199,10 @@ fn rel_path(bep: &Path, p: &Path) -> String {
 
 /// Returns the installed files (relative to BepInEx/) with their CRC32, config files excluded.
 fn download_and_extract(game: &Path, key: &str, url: &str) -> Res<BTreeMap<String, u32>> {
+    // the pack is still recorded (with no files) so its dependencies are kept and shown under it
+    if is_bepinex_pack(key) {
+        return Ok(BTreeMap::new());
+    }
     let mut bytes = Vec::new();
     get(url)
         .map_err(|e| format!("download {key}: {e}"))?
@@ -375,8 +379,13 @@ impl Ctx<'_> {
 }
 
 fn install_pkg(cx: &Ctx, st: &mut State, key: &str, pkg: PkgVersion, explicit: bool) -> Res<()> {
-    (cx.log)(format!("installing {key} {}", pkg.version_number));
-    cx.touch(key);
+    if is_bepinex_pack(key) {
+        let page = format!("https://thunderstore.io/package/{}/", key.replacen('-', "/", 1));
+        (cx.log)(format!("adding dependencies of {key} {} - install or update BepInEx itself from {page}", pkg.version_number));
+    } else {
+        (cx.log)(format!("installing {key} {}", pkg.version_number));
+        cx.touch(key);
+    }
     let files = Some(download_and_extract(cx.game, key, &pkg.download_url)?);
     let explicit = explicit || st.mods.get(key).is_some_and(|m| m.explicit);
     let deps = pkg.dependencies.clone();
@@ -396,9 +405,6 @@ fn install_pkg(cx: &Ctx, st: &mut State, key: &str, pkg: PkgVersion, explicit: b
 /// Installs `key` (latest version) and its dependency tree. Already-installed packages are
 /// left alone unless older than `min_version`.
 pub fn install(cx: &Ctx, st: &mut State, key: &str, explicit: bool, min_version: Option<&str>) -> Res<()> {
-    if is_bepinex_pack(key) {
-        return Ok(());
-    }
     if let Some(m) = st.mods.get_mut(key) {
         if explicit && !m.explicit {
             m.explicit = true;

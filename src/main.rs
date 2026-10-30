@@ -442,7 +442,8 @@ impl App {
                 "{files}\t{key}\t{}\t{}\t{}\t{}",
                 m.version,
                 self.latest.get(key).map_or("?", String::as_str),
-                if m.explicit { "installed" } else { "dependency" },
+                // the recorded pack version only picks its dependencies, it isn't the BepInEx on disk
+                if core::is_bepinex_pack(key) { "BepInEx (yours)" } else if m.explicit { "installed" } else { "dependency" },
                 if users > 0 { format!("{users} mod(s)") } else { String::new() },
             ));
         }
