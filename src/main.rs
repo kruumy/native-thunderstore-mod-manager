@@ -431,6 +431,7 @@ impl App {
     /// rebuilds the mod list, tree and labels from the current state
     fn refresh(&mut self) {
         let keep = self.selected();
+        let outdated = self.outdated();
         let mods = &mut self.ui.mods;
         let scroll = mods.position();
         mods.clear();
@@ -438,8 +439,9 @@ impl App {
         for (key, m) in &self.st.mods {
             let files = if self.report.broken.contains_key(key) { "@C1BROKEN" } else { "OK" };
             let users = self.required_by.get(key).map_or(0, Vec::len);
+            let latest_fmt = if outdated.contains(key) { "@b@C3@." } else { "" };
             mods.add(&format!(
-                "{files}\t{key}\t{}\t{}\t{}\t{}",
+                "{files}\t{key}\t{}\t{latest_fmt}{}\t{}\t{}",
                 m.version,
                 self.latest.get(key).map_or("?", String::as_str),
                 // the recorded pack version only picks its dependencies, it isn't the BepInEx on disk
