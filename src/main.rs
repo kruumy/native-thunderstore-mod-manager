@@ -541,6 +541,8 @@ fn add_node(st: &State, tree: &mut Tree, parent: &str, dep: &str, chain: &mut Ve
 }
 
 fn main() {
+    // stops fltk creating C:\ProgramData\fltk.org\fltk.prefs; must run before anything else touches fltk
+    app::prefs::Preferences::set_file_access(app::prefs::FileAccess::NONE);
     let a = app::App::default();
     apply_theme();
     let (tx, rx) = app::channel::<Msg>();
